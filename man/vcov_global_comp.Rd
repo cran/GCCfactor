@@ -16,7 +16,9 @@ vcov_global_comp(object, i, j, t)
 \item{t}{An integer indicating the time.}
 }
 \value{
-The variance of the global component.
+The asymptotic variance of the estimation error scaled by
+\eqn{\sqrt{\min(\min_i N_i, T)}}. Divide by \code{min(object$Ni, object$T)}
+to estimate the variance of the unscaled error.
 }
 \description{
 This function generates the variance estimates of the

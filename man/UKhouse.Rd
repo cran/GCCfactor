@@ -16,7 +16,7 @@ UKhouse
 \description{
 A data.frame containing the quarterly (mean) house prices of four different types of properties,
 (detached, semi-detached, terraced and flats/maisonettes) for 331 local planning
-authorities (LPA) over the period 1996Q1 to 2021Q2. See also Lin and Shin (2023).
+authorities (LPA) over the period 1996Q1 to 2021Q2. See also Lin and Shin (2026).
 }
 \details{
 Each LPA belongs to one of the ten regions: North East (NE), North West (NW),
@@ -41,6 +41,8 @@ Columns in the dataset:
 }
 }
 \references{
-Lin, R. and Shin, Y., 2022. Generalised Canonical Correlation Estimation of the Multilevel Factor Model. Available at SSRN 4295429.
+Lin, R. and Shin, Y. (2026). Generalized canonical correlation
+estimation of the multilevel factor model. Journal of Economic Dynamics
+and Control, 192, 105417. \doi{10.1016/j.jedc.2026.105417}.
 }
 \keyword{datasets}

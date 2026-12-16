@@ -16,7 +16,9 @@ vcov_local_comp(object, i, j, t)
 \item{t}{An integer indicating the time.}
 }
 \value{
-The variance of the local component.
+The asymptotic variance of the estimation error scaled by
+\eqn{\sqrt{\min(N_i, T)}}. Divide by \code{min(object$Ni[i], object$T)}
+to estimate the variance of the unscaled error.
 }
 \description{
 This function generates the variance estimates of the

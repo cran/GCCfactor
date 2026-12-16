@@ -1,3 +1,9 @@
+# Use the same Bartlett weights for every score, regardless of factor signs.
+bartlett_hac <- function(scores) {
+  lag <- floor(4 * (nrow(scores) / 100)^(2 / 9))
+  sandwich::NeweyWest(stats::lm(scores ~ 1), lag = lag,
+                      prewhite = FALSE, sandwich = FALSE)
+}
 
 #' Get the covariance estimates for the global factors
 #'
@@ -8,7 +14,9 @@
 #' @param object An S3 object of class 'multi_result' created by [multilevel()].
 #' @param t An integer specifying the time
 #'
-#' @return An \eqn{r_{0} \times r_{0}} covariance matrix.
+#' @return An \eqn{r_0 \times r_0} asymptotic covariance matrix for the
+#' \eqn{\sqrt{N}}-scaled estimation error. Divide by \code{object$N} to
+#' estimate the covariance of the unscaled error.
 #' @import Matrix
 #' @export
 #'
@@ -67,7 +75,9 @@ vcov_global_factor <- function(object, t) {
 #' @param i An integer indicating the \eqn{i}-th block.
 #' @param j An integer indicating the \eqn{j}-th individual in the \eqn{i}-th block.
 #'
-#' @return An \eqn{r_{0} \times r_{0}} covariance matrix.
+#' @return An \eqn{r_0 \times r_0} asymptotic covariance matrix for the
+#' \eqn{\sqrt{T}}-scaled estimation error. Divide by \code{object$T} to
+#' estimate the covariance of the unscaled error.
 #'
 #' @export
 #'
@@ -106,10 +116,7 @@ vcov_global_loading <- function(object, i, j) {
       Xij[s, ] <- G[s, ] * c(Ei[s, ind])
     }
   }
-  fit <- stats::lm(Xij ~ 1)
-  Var_gammaij <- sandwich::NeweyWest(fit, sandwich = FALSE)
-
-  return(Var_gammaij)
+  bartlett_hac(Xij)
 }
 
 #' Get the covariance estimates for the local factors
@@ -121,7 +128,9 @@ vcov_global_loading <- function(object, i, j) {
 #' @param i An integer indicating the \eqn{i}-th block.
 #' @param t An integer specifying the time point.
 #'
-#' @return An \eqn{r_{i} \times r_{i}} covariance matrix.
+#' @return An \eqn{r_i \times r_i} asymptotic covariance matrix for the
+#' \eqn{\sqrt{N_i}}-scaled estimation error. Divide by \code{object$Ni[i]}
+#' to estimate the covariance of the unscaled error.
 #' @import Matrix
 #' @export
 #'
@@ -132,25 +141,24 @@ vcov_global_loading <- function(object, i, j) {
 #'                            j_header = "LPA_Type", t_header = "Date")
 #' vcov_local_factor_11 <- vcov_local_factor(est_multi, i = 1, t = 1)
 vcov_local_factor <- function(object, i, t) {
-  G <- object$G
-  F <- object$F
+  W <- local_factor_scores(object, i, t)
+  local_factor_cross_section(object, i) + (object$Ni[i] / object$T) * unname(bartlett_hac(W))
+}
+
+local_factor_scores <- function(object, i, t) {
+  object$F[[i]] * as.vector(object$G %*% object$G[t, ])
+}
+
+local_factor_cross_section <- function(object, block) {
   Gamma <- object$Gamma
   Lambda <- object$Lambda
   R <- object$R
   N <- object$N
   Ni <- object$Ni
-  T <- object$T
   r0 <- object$r0
   ri <- object$ri
-  Resid <- object$Resid
-  Y_block <- object$Y_list
-  block <- i
 
   IIi <- rbind(matrix(0, r0, ri[block]), diag(1, ri[block], ri[block]))
-  Yi_hat <- Y_block[[block]] - G %*% t(Gamma[[block]])
-  eig <- eigen(Yi_hat %*% t(Yi_hat) / (Ni[block] * T))
-  Upsi_hat <- matrix(0, ri[block], ri[block])
-  diag(Upsi_hat) <- eig$values[1:ri[block]]
 
   Ci <- list()
   Theta_list <- list()
@@ -178,18 +186,9 @@ vcov_local_factor <- function(object, i, t) {
   mI <- do.call(rbind, mI)
   Ci_dot <- do.call(cbind, Ci_dot) - sqrt(Ni[block] / N) * (1 / R) *
     (t(Lambda[[block]]) %*% Gamma[[block]] / Ni[block]) %*% t(mI) %*% C_bd
-  Var_Fi_first <- solve(Upsi_hat) %*% Ci_dot %*% D1 %*% t(Ci_dot) %*% solve(Upsi_hat)
-
-  Gt <- matrix(G[t, ], ncol = 1)
-  weights <- as.vector(G %*% Gt)
-  Zi <- F[[block]] * weights
-  fit <- stats::lm(Zi ~ 1)
-  D3it <- sandwich::NeweyWest(fit, sandwich = FALSE)
-  Var_Fi_second <- (Ni[block]/T) * solve(Upsi_hat) %*% (t(Lambda[[block]]) %*% Lambda[[block]] / Ni[block]) %*% D3it %*%
-    (t(Lambda[[block]]) %*% Lambda[[block]] / Ni[block]) %*% solve(Upsi_hat)
-  Var_Fi <- Var_Fi_first + Var_Fi_second
-
-  return(as.matrix(Var_Fi))
+  # Under the PC normalization, Lambda' Lambda / Ni equals the eigenvalue matrix.
+  Upsi_inv <- solve(crossprod(Lambda[[block]]) / Ni[block])
+  as.matrix(Upsi_inv %*% Ci_dot %*% D1 %*% t(Ci_dot) %*% Upsi_inv)
 }
 
 #' Get the covariance estimates for the local factor loadings
@@ -201,7 +200,9 @@ vcov_local_factor <- function(object, i, t) {
 #' @param i An integer indicating the \eqn{i}-th block.
 #' @param j An integer indicating the \eqn{j}-th individual in the \eqn{i}-th block.
 #'
-#' @return An \eqn{r_{i} \times r_{i}} covariance matrix.
+#' @return An \eqn{r_i \times r_i} asymptotic covariance matrix for the
+#' \eqn{\sqrt{T}}-scaled estimation error. Divide by \code{object$T} to
+#' estimate the covariance of the unscaled error.
 #'
 #' @export
 #'
@@ -212,18 +213,7 @@ vcov_local_factor <- function(object, i, t) {
 #'                            j_header = "LPA_Type", t_header = "Date")
 #' vcov_local_loading_11 <- vcov_local_loading(est_multi, i = 1, j = 1)
 vcov_local_loading <- function(object, i, j) {
-
-  F <- object$F
-  Lambda <- object$Lambda
-  T <- object$T
-  Resid <- object$Resid
-  Lambda_ij_hat <- Lambda[[i]][j, ]
-  FEij <- F[[i]] * c(Resid[[i]][, j])
-  fit <- stats::lm(FEij ~ 1)
-
-  Var_FEij <- sandwich::NeweyWest(fit, sandwich = FALSE)
-
-  return(Var_FEij)
+  bartlett_hac(object$F[[i]] * object$Resid[[i]][, j])
 }
 
 #' Get the variance estimates of the global component
@@ -236,7 +226,9 @@ vcov_local_loading <- function(object, i, j) {
 #' @param j An integer indicating the \eqn{j}-th individual in the \eqn{i}-th block.
 #' @param t An integer indicating the time.
 #'
-#' @return The variance of the global component.
+#' @return The asymptotic variance of the estimation error scaled by
+#' \eqn{\sqrt{\min(\min_i N_i, T)}}. Divide by \code{min(object$Ni, object$T)}
+#' to estimate the variance of the unscaled error.
 #' @import Matrix
 #' @export
 #'
@@ -282,7 +274,9 @@ vcov_global_comp <- function(object, i, j, t) {
 #' @param j An integer indicating the \eqn{j}-th individual in the \eqn{i}-th block.
 #' @param t An integer indicating the time.
 #'
-#' @return The variance of the local component.
+#' @return The asymptotic variance of the estimation error scaled by
+#' \eqn{\sqrt{\min(N_i, T)}}. Divide by \code{min(object$Ni[i], object$T)}
+#' to estimate the variance of the unscaled error.
 #'
 #' @export
 #'
@@ -293,67 +287,28 @@ vcov_global_comp <- function(object, i, j, t) {
 #'                            j_header = "LPA_Type", t_header = "Date")
 #' vcov_local_comp_ijt <- vcov_local_comp(est_multi, i = 1, j = 1, t = 1)
 vcov_local_comp <- function(object, i, j, t) {
-  G <- object$G
-  F <- object$F
-  Gamma <- object$Gamma
-  Lambda <- object$Lambda
-  R <- object$R
-  N <- object$N
-  Ni <- object$Ni
+  Ni <- object$Ni[i]
   T <- object$T
-  r0 <- object$r0
-  ri <- object$ri
-  Resid <- object$Resid
-  Y_block <- object$Y_list
-  block <- i
-  ind <- j
+  lambda_ij <- object$Lambda[[i]][j, ]
+  S <- local_factor_cross_section(object, i)
+  cross_section <- crossprod(lambda_ij, S %*% lambda_ij) / Ni
 
-  Yi_hat <- Y_block[[block]] - G %*% t(Gamma[[block]])
-  eig <- eigen(Yi_hat %*% t(Yi_hat) / (Ni[block] * T))
-  Upsi_hat <- matrix(0, ri[block], ri[block])
-  diag(Upsi_hat) <- eig$values[1:ri[block]]
+  # Appendix C estimates D3, D4 and D5 in one joint HAC matrix.
+  W <- local_factor_scores(object, i, t)
+  V <- object$F[[i]] * object$Resid[[i]][, j]
+  D_WV <- bartlett_hac(cbind(W, V))
+  contrast <- c(lambda_ij, -object$F[[i]][t, ])
+  time_series <- crossprod(contrast, D_WV %*% contrast) / T
 
-  D4ij <- vcov_local_loading(object, i = block, j = ind)
-  Var_Fi <- Upsi_hat %*% vcov_local_factor(object, i = block, t = t) %*% Upsi_hat
-
-  Lambda_inv <- solve(t(Lambda[[block]]) %*% Lambda[[block]] / Ni[block])
-  lambda_ij <- matrix(Lambda[[block]][ind, ], ncol = 1)
-  Fit <- matrix(F[[block]][t, ], ncol = 1)
-
-  r_i <- ri[block]
-  Gt <- matrix(G[t, ], ncol = 1)
-  ones_ri <- matrix(1, nrow = 1, ncol = r_i)
-  weights <- G %*% Gt
-  Wi <- F[[block]] * (weights %*% ones_ri)
-  eij <- matrix(Resid[[block]][, ind], ncol = 1L)
-  Vij <- F[[block]] * (eij %*% ones_ri)
-  WV <- cbind(Wi, Vij)
-  fit_WV <- stats::lm(WV ~ 1)
-  D_WV <- as.matrix(
-    sandwich::NeweyWest(fit_WV, sandwich = FALSE)
-  )
-  D5ijt <- D_WV[seq_len(r_i), r_i + seq_len(r_i), drop = FALSE]
-
-  factor_part <- drop(
-    t(lambda_ij) %*% Lambda_inv %*% Var_Fi %*%
-      Lambda_inv %*% lambda_ij / Ni[block]
-  )
-  loading_part <- drop(
-    t(Fit) %*% D4ij %*% Fit / T
-  )
-  cross_part <- drop(
-    -2 * t(lambda_ij) %*% D5ijt %*% Fit / T
-  )
-
-  Var_lc_ijt <- min(Ni[block], T) * (factor_part + loading_part + cross_part)
-
-  return(c(Var_lc_ijt))
+  c(min(Ni, T) * (cross_section + time_series))
 }
 
 #' POET estimation of the covariance for the error terms
 #'
 #' @description
 #' This function generates POET covariance estimates for the error terms.
+#' The adaptive threshold uses the rate \eqn{N^{-1/2} + \sqrt{\log(N)/T}},
+#' where \eqn{N} is the total number of individuals across all blocks.
 #'
 #' @param object An S3 object of class 'multi_result' created by [multilevel()].
 #' @param C A positive constant in the adaptive threshold.
@@ -386,7 +341,8 @@ vcov_POET <- function(object, C = 1.5) {
   e_mat <- matrix(unlist(Resid), nrow = T)
   Sigma_hat <- t(e_mat) %*% e_mat / T
   vSigma_hat <- t(e_mat^2) %*% (e_mat^2) / T - Sigma_hat^2
-  Sigma_hat_thres <- sign(Sigma_hat) * pmax(abs(Sigma_hat) - C * sqrt(log(min(Ni)) / T) * sqrt(vSigma_hat), 0)
+  rate <- 1 / sqrt(N) + sqrt(log(N) / T)
+  Sigma_hat_thres <- sign(Sigma_hat) * pmax(abs(Sigma_hat) - C * rate * sqrt(vSigma_hat), 0)
   rm(vSigma_hat)
   diag(Sigma_hat_thres) <- diag(Sigma_hat)
 

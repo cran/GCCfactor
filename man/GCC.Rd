@@ -82,6 +82,7 @@ r0_hat <- est_GCC$r0 # number of global factors
 G_hat <- est_GCC$G # global factors
 }
 \references{
-Lin, R. and Shin, Y., 2025. Generalised Canonical Correlation Estimation
-of the Multilevel Factor Model. Available at SSRN 4783804.
+Lin, R. and Shin, Y. (2026). Generalized canonical correlation
+estimation of the multilevel factor model. Journal of Economic Dynamics
+and Control, 192, 105417. \doi{10.1016/j.jedc.2026.105417}.
 }

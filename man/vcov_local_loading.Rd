@@ -14,7 +14,9 @@ vcov_local_loading(object, i, j)
 \item{j}{An integer indicating the \eqn{j}-th individual in the \eqn{i}-th block.}
 }
 \value{
-An \eqn{r_{i} \times r_{i}} covariance matrix.
+An \eqn{r_i \times r_i} asymptotic covariance matrix for the
+\eqn{\sqrt{T}}-scaled estimation error. Divide by \code{object$T} to
+estimate the covariance of the unscaled error.
 }
 \description{
 This function generates the covariance estimates

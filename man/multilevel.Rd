@@ -49,7 +49,7 @@ It contains a list of the following items:
 \item G = A matrix of the estimated global factors.
 \item Gamma = A list of length \eqn{R} containing matrices of the estimated global loading matrices for each block.
 \item F = A list of length \eqn{R} containing matrices of the estimated local factors for each block.
-\item Lambda = A list of length \eqn{R} containing matrices of the estimated global loading matrices for each block.
+\item Lambda = A list of length \eqn{R} containing the estimated local loading matrices for each block.
 \item N = The total number of cross-sections in the panel.
 \item Ni = An array of length \eqn{R} containing the number of cross-sections in each block.
 \item r0 = The number of global factors. Unchanged if pre-specified.
@@ -85,7 +85,9 @@ using "r_max" as the upper search limit.
 If standarise = TRUE, each time series will be standardised so it has zero mean
 and unit variance. It is recommended to standardise the data before estimation.
 
-See Lin and Shin (2025) for more details.
+For inference, the covariance estimators follow Appendix C of Lin and Shin
+(2026). The Newey-West estimates use Bartlett weights without prewhitening
+and a maximum lag of \eqn{\lfloor 4(T/100)^{2/9} \rfloor}.
 }
 \examples{
 
@@ -101,6 +103,7 @@ Y_list <- panel2list(panel, depvar_header = "dlPrice", i_header = "Region",
 est_multi <- multilevel(Y_list, ic = "BIC3", standarise = TRUE, r_max = 5)
 }
 \references{
-Lin, R. and Shin, Y., 2025. Generalised Canonical Correlation Estimation
-of the Multilevel Factor Model. Available at SSRN 4783804.
+Lin, R. and Shin, Y. (2026). Generalized canonical correlation
+estimation of the multilevel factor model. Journal of Economic Dynamics
+and Control, 192, 105417. \doi{10.1016/j.jedc.2026.105417}.
 }

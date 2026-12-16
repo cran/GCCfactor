@@ -12,7 +12,9 @@ vcov_global_factor(object, t)
 \item{t}{An integer specifying the time}
 }
 \value{
-An \eqn{r_{0} \times r_{0}} covariance matrix.
+An \eqn{r_0 \times r_0} asymptotic covariance matrix for the
+\eqn{\sqrt{N}}-scaled estimation error. Divide by \code{object$N} to
+estimate the covariance of the unscaled error.
 }
 \description{
 This function generates the covariance estimates for the global factors

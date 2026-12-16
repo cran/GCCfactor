@@ -2,7 +2,7 @@
 #'
 #' A data.frame containing the quarterly (mean) house prices of four different types of properties,
 #' (detached, semi-detached, terraced and flats/maisonettes) for 331 local planning
-#' authorities (LPA) over the period 1996Q1 to 2021Q2. See also Lin and Shin (2023).
+#' authorities (LPA) over the period 1996Q1 to 2021Q2. See also Lin and Shin (2026).
 #'
 #' @format ## `UKhouse`
 #'
@@ -30,5 +30,5 @@
 #'
 #' @source Office for National Statistics (ONS), ONS website, statistical bulletin, House price statistics for small areas in England and Wales: year ending June 2021
 #'
-#' @references Lin, R. and Shin, Y., 2022. Generalised Canonical Correlation Estimation of the Multilevel Factor Model. Available at SSRN 4295429.
+#' @inherit GCC references
 "UKhouse"

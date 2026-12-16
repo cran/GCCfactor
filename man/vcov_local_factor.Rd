@@ -14,7 +14,9 @@ vcov_local_factor(object, i, t)
 \item{t}{An integer specifying the time point.}
 }
 \value{
-An \eqn{r_{i} \times r_{i}} covariance matrix.
+An \eqn{r_i \times r_i} asymptotic covariance matrix for the
+\eqn{\sqrt{N_i}}-scaled estimation error. Divide by \code{object$Ni[i]}
+to estimate the covariance of the unscaled error.
 }
 \description{
 This function generates the covariance estimates

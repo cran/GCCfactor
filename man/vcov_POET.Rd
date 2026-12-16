@@ -16,6 +16,8 @@ An \eqn{N \times N} covariance matrix.
 }
 \description{
 This function generates POET covariance estimates for the error terms.
+The adaptive threshold uses the rate \eqn{N^{-1/2} + \sqrt{\log(N)/T}},
+where \eqn{N} is the total number of individuals across all blocks.
 }
 \examples{
 
